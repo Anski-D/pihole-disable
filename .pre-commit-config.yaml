@@ -28,10 +28,11 @@ repos:
     rev: 0.12.6
     hooks:
     -   id: uv-lock
--   repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v2.3.1
+-   repo: https://github.com/astral-sh/ty-pre-commit
+    # ty version.
+    rev: v1.4.0
     hooks:
-    -   id: mypy
+    -   id: ty
 -   repo: https://github.com/astral-sh/ruff-pre-commit
     # Ruff version.
     rev: v0.16.4
