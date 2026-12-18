@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 from dotenv import load_dotenv
-from quart import Quart
+from flask import Flask
 
 LOGGING_CONFIG = "logging_docker.yaml" if Path(".docker").exists() else "logging.yaml"
 ENV_FILE = ".env"
@@ -28,19 +28,15 @@ def _setup_logging() -> logging.Logger:
 log = _setup_logging()
 
 
-def create_app() -> Quart:
+def create_app() -> Flask:
     log.info("======================")
     log.info("=== PIHOLE-DISABLE ===")
     log.info("======================")
-    log.info("Creating Quart (Flask) app")
+    log.info("Creating Flask app")
 
-    return Quart(__name__)
+    return Flask(__name__.split(".")[0])
 
 
 app = create_app()
 
-import pihole_disable.views  # noqa: F401
-
-if __name__ == "__main__":
-    app = create_app()
-    app.run(debug=True)
+import pihole_disable.views
