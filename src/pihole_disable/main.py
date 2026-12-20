@@ -6,6 +6,9 @@ from pathlib import Path
 import yaml
 from dotenv import load_dotenv
 from flask import Flask, render_template, Response, redirect, url_for, request
+import httpx2
+
+from pihole_disable.models import DisableRequest
 
 LOGGING_CONFIG = "logging_docker.yaml" if Path(".docker").exists() else "logging.yaml"
 ENV_FILE = ".env"
@@ -50,51 +53,37 @@ def index() -> str:
 @app.route("/enable/<_client>")
 def enable(_client: str = "") -> Response:
     if _client:
-        pihole_controller.enable_client(_client)
+        httpx2.get(API_URL + "/client/enable/" + _client)
     else:
-        dns_manager.enable_blocking()
+        httpx2.get(API_URL + "/dns/enable")
 
     return redirect(url_for("index"))
 
 
 @app.route("/disable", methods=("POST", "GET"))
 @app.route("/disable/<int:period>")
-@app.route("/disable/<int:period>/<_client>")
-async def disable(period: int = 0, _client: str = "") -> Response | str:
+@app.route("/disable/<client>/<int:period>")
+def disable(period: int = 0, client: str = "") -> Response | str:
     if request.method == "POST":
-        form = await request.form
-        period = _clean_period_value(form["period"])
-        _client = form["ip-addr"]
-        if form.get("device") == "y":
-            if _check_client(_client):
-                app.add_background_task(
-                    pihole_controller.disable_client, _client, period
-                )
-        elif period > 0:
-            dns_manager.disable_blocking(period)
+        _request = DisableRequest(
+            device=request.form["device"],
+            client=request.form["client"],
+            period=request.form["period"],
+        )
+
+        httpx2.post(API_URL + "/disable", json=_request)
 
         return redirect(url_for("index"))
 
-    if period:
-        if _check_client(_client):
-            app.add_background_task(
-                pihole_controller.increase_disable_period, _client, period
-            )
-        else:
-            dns_manager.increase_disable_period(period)
+    if min(0, period):
+        _request = DisableRequest(
+            client=client,
+            period=period,
+        )
+        _request.device = bool(_request.client)
+        target = f"client/{client}" if _request.device else "dns"
+        httpx2.get(f"{API_URL}/{target}/disable/{period}")
 
         return redirect(url_for("index"))
 
-    return await render_template("disable.html")
-
-
-@app.route("/status")
-def status() -> dict[str, bool | int]:
-    return dns_manager.check_blocking()
-
-
-@app.route("/client/<_client>")
-def client(_client: str = "") -> dict[str, str | bool | int]:
-    period = pihole_controller.query_client_remaining_period(_client)
-
-    return {"ip": _client, "blocking": period == 0, "timer": period}
+    return render_template("disable.html")
