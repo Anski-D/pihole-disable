@@ -1,16 +1,15 @@
-const pathStatusMain = "/status"
-const pathStatusClient = "/client"
-const pathInfoClient = "/info/client"
-const apiUrl = "https://pihole.dacyho.me/api"
-let ipAddress
-let updateIpAddress = appendIpAddress
-let nextIpAddressChange = removeIpAddress
+const pathStatusDns = "/dns/status";
+const pathStatusClient = "/client/";
+const pathInfoClient = "/info/client";
+let ipAddress;
+let updateIpAddress = appendIpAddress;
+let nextIpAddressChange = removeIpAddress;
 
 window.onload = async function() {
     ipAddress = await getClientIp()
     const deviceCheck = document.getElementById("device")
     if (deviceCheck) { deviceCheck.onclick = await updateLinkHref; }
-    await updateIpText()
+    await updateIpText();
     await updatePiholeInfo();
     setInterval(updatePiholeInfo, 5000);
 }
@@ -33,7 +32,7 @@ async function fetchResponse(path) {
 }
 
 async function getClientIp() {
-    const clientInfo = await fetchResponse(apiUrl + pathInfoClient)
+    const clientInfo = await fetchResponse(piholeUrl + pathInfoClient)
     for (const element of clientInfo["headers"]) {
         if (element["name"] === "X-Real-IP") {
             return element["value"]
@@ -78,14 +77,14 @@ async function updateStatusText(text, statusTextId) {
 }
 
 async function updatePiholeInfo() {
-    const statusInfoMain = await fetchResponse(pathStatusMain)
-    const statusInfoClient = await fetchResponse(`${pathStatusClient}/${ipAddress}`)
+    const statusInfoDns = await fetchResponse(apiUrl + pathStatusDns)
+    const statusInfoClient = await fetchResponse(apiUrl + pathStatusClient + `${ipAddress}/status`)
 
-    if (!statusInfoMain["blocking"]) {
+    if (!statusInfoDns["blocking"]) {
         statusInfoClient["blocking"] = false
         statusInfoClient["timer"] = 0
     }
 
-    await updateStatus(statusInfoMain, "timer-text-main", "status-text-main");
+    await updateStatus(statusInfoDns, "timer-text-main", "status-text-main");
     await updateStatus(statusInfoClient, "timer-text-client", "status-text-client");
 }
