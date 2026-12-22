@@ -1,4 +1,5 @@
 from typing import Annotated
+from functools import lru_cache
 
 from pydantic import AfterValidator, BaseModel, Field, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -26,9 +27,14 @@ def _check_client(client: str) -> bool:
 
 class Settings(BaseSettings):
     api_url: str
-    api_password: str
+    pihole_url: str
 
     model_config = SettingsConfigDict(env_file=".env")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
 
 
 class DnsStatus(BaseModel):

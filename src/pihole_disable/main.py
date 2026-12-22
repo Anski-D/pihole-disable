@@ -1,20 +1,18 @@
 import logging
 import logging.config
-import os
 from pathlib import Path
 
 import httpx2
 import yaml
-from dotenv import load_dotenv
-from flask import Flask, Response, redirect, render_template, request, url_for
+from flask import Flask, redirect, render_template, request, url_for
+from flask import Response as FlaskResponse
+from werkzeug.wrappers.response import Response as WerkzeugResponse
 
-from pihole_disable.models import DisableRequest
+from pihole_disable.models import DisableRequest, get_settings
 
+Response = FlaskResponse | WerkzeugResponse
 LOGGING_CONFIG = "logging_docker.yaml" if Path(".docker").exists() else "logging.yaml"
-ENV_FILE = ".env"
-load_dotenv(ENV_FILE)
-API_URL = os.environ["API_URL"]
-PIHOLE_URL = os.environ["PIHOLE_URL"]
+settings = get_settings()
 
 
 def _setup_logging() -> logging.Logger:
@@ -45,16 +43,16 @@ app = create_app()
 
 @app.route("/")
 def index() -> str:
-    return render_template("index.html", api_url=API_URL, pihole_url=PIHOLE_URL)
+    return render_template("index.html", context=settings)
 
 
 @app.route("/enable")
 @app.route("/enable/<_client>")
 def enable(_client: str = "") -> Response:
     if _client:
-        httpx2.get(f"{API_URL}/client/{_client}/enable")
+        httpx2.get(f"{settings.api_url}/client/{_client}/enable")
     else:
-        httpx2.get(API_URL + "/dns/enable")
+        httpx2.get(settings.api_url + "/dns/enable")
 
     return redirect(url_for("index"))
 
@@ -70,7 +68,7 @@ def disable(period: int = 0, client: str = "") -> Response | str:
             period=request.form["period"],
         )
 
-        httpx2.post(API_URL + "/disable", json=_request)
+        httpx2.post(settings.api_url + "/disable", json=_request)
 
         return redirect(url_for("index"))
 
@@ -81,8 +79,8 @@ def disable(period: int = 0, client: str = "") -> Response | str:
         )
         _request.device = bool(_request.client)
         target = f"client/{client}" if _request.device else "dns"
-        httpx2.put(f"{API_URL}/{target}/disable/{period}")
+        httpx2.put(f"{settings.api_url}/{target}/disable/{period}")
 
         return redirect(url_for("index"))
 
-    return render_template("disable.html", api_url=API_URL, pihole_url=PIHOLE_URL)
+    return render_template("disable.html", context=settings)
