@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <title>Pihole disabler</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script>
+        var apiUrl="{{ api_url }}"
+        var piholeUrl="{{ pihole_url }}"
+    </script>
     <script src="{{ url_for('static', filename='pihole_info.js') }}"></script>
 </head>
 <body>
