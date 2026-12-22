@@ -3,10 +3,10 @@ import logging.config
 import os
 from pathlib import Path
 
+import httpx2
 import yaml
 from dotenv import load_dotenv
-from flask import Flask, render_template, Response, redirect, url_for, request
-import httpx2
+from flask import Flask, Response, redirect, render_template, request, url_for
 
 from pihole_disable.models import DisableRequest
 
@@ -14,6 +14,7 @@ LOGGING_CONFIG = "logging_docker.yaml" if Path(".docker").exists() else "logging
 ENV_FILE = ".env"
 load_dotenv(ENV_FILE)
 API_URL = os.environ["API_URL"]
+PIHOLE_URL = os.environ["PIHOLE_URL"]
 
 
 def _setup_logging() -> logging.Logger:
@@ -44,16 +45,14 @@ app = create_app()
 
 @app.route("/")
 def index() -> str:
-    return render_template(
-        "index.html",
-    )
+    return render_template("index.html", api_url=API_URL, pihole_url=PIHOLE_URL)
 
 
 @app.route("/enable")
 @app.route("/enable/<_client>")
 def enable(_client: str = "") -> Response:
     if _client:
-        httpx2.get(API_URL + "/client/enable/" + _client)
+        httpx2.get(f"{API_URL}/client/{_client}/enable")
     else:
         httpx2.get(API_URL + "/dns/enable")
 
@@ -62,7 +61,7 @@ def enable(_client: str = "") -> Response:
 
 @app.route("/disable", methods=("POST", "GET"))
 @app.route("/disable/<int:period>")
-@app.route("/disable/<client>/<int:period>")
+@app.route("/disable/<int:period>/<client>")
 def disable(period: int = 0, client: str = "") -> Response | str:
     if request.method == "POST":
         _request = DisableRequest(
@@ -75,15 +74,15 @@ def disable(period: int = 0, client: str = "") -> Response | str:
 
         return redirect(url_for("index"))
 
-    if min(0, period):
+    if max(0, period):
         _request = DisableRequest(
             client=client,
             period=period,
         )
         _request.device = bool(_request.client)
         target = f"client/{client}" if _request.device else "dns"
-        httpx2.get(f"{API_URL}/{target}/disable/{period}")
+        httpx2.put(f"{API_URL}/{target}/disable/{period}")
 
         return redirect(url_for("index"))
 
-    return render_template("disable.html")
+    return render_template("disable.html", api_url=API_URL, pihole_url=PIHOLE_URL)
