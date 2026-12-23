@@ -67,4 +67,4 @@ RUN ["touch", ".docker"]
 HEALTHCHECK CMD curl -f http://localhost:8888 || exit 1
 
 # Run the app
-CMD ["hypercorn", "pihole_disable.main:app", "-b", "0.0.0.0:8888"]
+CMD ["gunicorn", "pihole_disable.main:app", "-b", "0.0.0.0:8888"]
