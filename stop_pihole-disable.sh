@@ -1,13 +1,6 @@
 #!/usr/bin/env bash
-LOG_DIR=logs
-LOG_FILE=.pihole-disable.log
-LOG=$LOG_DIR/$LOG_FILE
+LOG=.pihole-disable.log
 PID_FILE=.pid
-
-if [ ! -d $LOG_DIR ]
-then
-  mkdir $LOG_DIR
-fi
 
 echo "======================" | tee -a $LOG
 echo "=== PIHOLE-DISABLE ===" | tee -a $LOG
